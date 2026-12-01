@@ -256,7 +256,7 @@ makeProbePackage <- function(arraytype,
        envir = importRes$dataEnv,
        compress = TRUE)
 
-  R_exe <- file.path(R.home(), "bin", "R")
+  R_exe <- file.path(R.home("bin"), "R")
   ## R CMD check
   cdir <- getwd()
   setwd(outdir)
@@ -265,18 +265,26 @@ makeProbePackage <- function(arraytype,
     if (!quiet)
       cat("Checking the package.\n")
     ## Capture output to avoid spewing on screen, then read from log
-    checkOut <- system(paste(R_exe, "CMD check", pkgname), intern=TRUE)
+    args <- c("CMD", "check", "--no-manual", pkgname)
+    system2(R_exe, args, stdout=FALSE, stderr=FALSE)
     logFile <- file.path(paste(pkgname, "Rcheck", sep="."), "00check.log")
     if (!file.exists(logFile)) {
-      stop(paste("Expected but did not find the log-file", logFile, "after R CMD check"))
+      stop("Expected but did not find the log-file ", logFile, " after R CMD check")
     } else {
       thelines <- readLines(logFile)
       warns <- grep("WARNING", thelines, value=TRUE)
       errs  <- grep("ERROR", thelines, value=TRUE)
-      if (length(warns)>0)
-        cat("*** WARNINGS ***\n", warns)
-      if (length(errs)>0)
-        stop(errs)
+      cmd <- paste(c("R", args), collapse=" ")
+      if (length(warns)>0) {
+        msg <- c(paste0("*** '", cmd, "' WARNING(s) ***"),
+                 paste0("    ", warns))
+        warning(paste0(msg, collapse="\n"))
+      }
+      if (length(errs)>0) {
+        msg <- c(paste0("*** '", cmd, "' ERROR(s) ***"),
+                 paste0("    ", errs))
+        stop(paste0(msg, collapse="\n"))
+      }
     }
     if (unlink)
       unlink(paste(pkgname, ".Rcheck", sep=""), recursive = TRUE)
@@ -284,6 +292,8 @@ makeProbePackage <- function(arraytype,
 
   ## R CMD build
   if (build) {
+    ## H.P. 2026/11/30: Doesn't seem that this has ever worked as intended.
+    ## Calling 'R CMD build' without specifying a package is a no-op!
     if (!quiet)
       cat("Building the package.\n")
     buildOut <- system(paste(R_exe, "CMD build"), intern=TRUE)
