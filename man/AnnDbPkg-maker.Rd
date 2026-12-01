@@ -45,7 +45,7 @@
 }
 
 \seealso{
-  \link{AnnDbPkg-checker}
+  \link[AnnotationDbi]{AnnDbPkg-checker}
 }
 
 \examples{
